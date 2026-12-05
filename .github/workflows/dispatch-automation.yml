@@ -24,6 +24,7 @@ jobs:
         run: |
           case "$EVENT_TYPE" in
             component-main-updated) repository=nyte ;;
+            docs-main-updated) repository=docs ;;
             *) echo "::error::Unsupported Nyte dispatch event"; exit 1 ;;
           esac
           echo "repository=$repository" >> "$GITHUB_OUTPUT"
