@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.1](https://github.com/use-nyte/.github/compare/v1.5.0...v1.5.1) (2026-12-05)
+
+
+### Bug Fixes
+
+* **ci:** grant pull request write access to CI reports ([4a8e9ba](https://github.com/use-nyte/.github/commit/4a8e9ba99069d294a775a51436e9eb316e2063a8))
+
 ## [1.5.0](https://github.com/use-nyte/.github/compare/v1.4.0...v1.5.0) (2026-12-05)
 
 
