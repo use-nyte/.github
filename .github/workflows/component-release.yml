@@ -82,7 +82,14 @@ jobs:
 
           echo "Current package version: $version"
 
+      - name: Record release preparation start
+        # Release Please reports updated pull requests alongside newly opened ones.
+        id: preparation
+        if: inputs.operation == 'prepare-pr'
+        run: date -u '+started-at=%Y-%m-%dT%H:%M:%SZ' >> "$GITHUB_OUTPUT"
+
       - name: Prepare release pull request
+        id: release
         if: ${{ inputs.operation == 'prepare-pr' }}
         uses: googleapis/release-please-action@v5.0.0
         with:
@@ -92,3 +99,31 @@ jobs:
           release-type: node
           release-as: ${{ inputs.release_as }}
           skip-github-release: true
+
+      - name: Request review on new release pull requests
+        if: steps.release.outputs.prs_created == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TARGET_REPO: use-nyte/${{ inputs.repository }}
+          PREPARATION_STARTED_AT: ${{ steps.preparation.outputs.started-at }}
+          RELEASE_PR_NUMBERS: ${{ toJSON(fromJSON(steps.release.outputs.prs || '[]').*.number) }}
+          REVIEWER: MeAwesome
+        run: |
+          set -euo pipefail
+
+          numbers=$(jq -r 'map(select(. > 0)) | join(" ")' <<< "$RELEASE_PR_NUMBERS")
+          read -r -a pr_numbers <<< "$numbers"
+          for number in "${pr_numbers[@]}"; do
+            endpoint="repos/$TARGET_REPO/pulls/$number"
+            should_request=$(gh api "$endpoint" |
+              jq --arg started "$PREPARATION_STARTED_AT" --arg reviewer "$REVIEWER" '
+                .state == "open" and .user.id == 353687181 and
+                .created_at >= $started and
+                all(.requested_reviewers[]; .login != $reviewer)
+              ')
+            if [[ "$should_request" == "true" ]]; then
+              gh api --method POST "$endpoint/requested_reviewers" \
+                -f "reviewers[]=$REVIEWER" --silent
+            fi
+          done

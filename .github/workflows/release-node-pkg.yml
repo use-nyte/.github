@@ -29,12 +29,45 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
 
+      - name: Record release preparation start
+        # Release Please reports updated pull requests alongside newly opened ones.
+        id: preparation
+        run: date -u '+started-at=%Y-%m-%dT%H:%M:%SZ' >> "$GITHUB_OUTPUT"
+
       - name: Run Release Please
         id: release
         uses: googleapis/release-please-action@v5.0.0
         with:
           token: ${{ steps.app.outputs.token }}
           release-type: node
+
+      - name: Request review on new release pull requests
+        if: steps.release.outputs.prs_created == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TARGET_REPO: ${{ github.repository }}
+          PREPARATION_STARTED_AT: ${{ steps.preparation.outputs.started-at }}
+          RELEASE_PR_NUMBERS: ${{ toJSON(fromJSON(steps.release.outputs.prs || '[]').*.number) }}
+          REVIEWER: MeAwesome
+        run: |
+          set -euo pipefail
+
+          numbers=$(jq -r 'map(select(. > 0)) | join(" ")' <<< "$RELEASE_PR_NUMBERS")
+          read -r -a pr_numbers <<< "$numbers"
+          for number in "${pr_numbers[@]}"; do
+            endpoint="repos/$TARGET_REPO/pulls/$number"
+            should_request=$(gh api "$endpoint" |
+              jq --arg started "$PREPARATION_STARTED_AT" --arg reviewer "$REVIEWER" '
+                .state == "open" and .user.id == 353687181 and
+                .created_at >= $started and
+                all(.requested_reviewers[]; .login != $reviewer)
+              ')
+            if [[ "$should_request" == "true" ]]; then
+              gh api --method POST "$endpoint/requested_reviewers" \
+                -f "reviewers[]=$REVIEWER" --silent
+            fi
+          done
 
       - name: Checkout repository
         if: steps.release.outputs.release_created == 'true'

@@ -24,6 +24,7 @@ module.exports = {
   requireConfig: "ignored",
   dependencyDashboard: { enabled: false },
   automerge: false,
+  reviewers: ["MeAwesome"],
   branchPrefix: "renovate/",
   semanticCommits: "enabled",
   semanticCommitType: "chore",
