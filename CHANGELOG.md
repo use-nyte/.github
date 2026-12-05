@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/use-nyte/.github/compare/v1.3.0...v1.4.0) (2026-12-05)
+
+
+### Features
+
+* **ci:** request a review from myself when Nyte Automation creates pull requests ([0eb609e](https://github.com/use-nyte/.github/commit/0eb609e8815faeae719be1f00105a09f8431e714))
+
 ## [1.3.0](https://github.com/use-nyte/.github/compare/v1.2.0...v1.3.0) (2026-11-28)
 
 
