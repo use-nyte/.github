@@ -32,6 +32,7 @@ module.exports = {
   prBodyTemplate:
     "{{{header}}}{{{table}}}{{{warnings}}}{{{controls}}}{{{notes}}}{{{changelogs}}}{{{configDescription}}}{{{footer}}}",
   prCreation: "immediate",
+  prConcurrentLimit: 0,
   prHourlyLimit: 0,
   rebaseWhen: "conflicted",
   hostRules: [
