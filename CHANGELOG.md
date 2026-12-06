@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.3](https://github.com/use-nyte/.github/compare/v1.5.2...v1.5.3) (2026-12-06)
+
+
+### Bug Fixes
+
+* **ci:** remove Renovate concurrent PR limit ([8bffb8d](https://github.com/use-nyte/.github/commit/8bffb8d4e967391aa0cae0bed0c056cb2626f999))
+
 ## [1.5.2](https://github.com/use-nyte/.github/compare/v1.5.1...v1.5.2) (2026-12-06)
 
 
