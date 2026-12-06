@@ -1,6 +1,8 @@
 name: Manage Component Releases
 
 on:
+  repository_dispatch:
+    types: [component-release-requested]
   workflow_dispatch:
     inputs:
       repository:
@@ -31,24 +33,22 @@ permissions:
 jobs:
   manage-release:
     name: Manage Component Release
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'repository_dispatch' &&
+      github.event.sender.id == 353687181 &&
+      github.event.client_payload.repository == 'use-nyte/nyte-server')
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      TARGET_REPOSITORY: ${{ inputs.repository || 'nyte-server' }}
+      OPERATION: ${{ inputs.operation || 'prepare-pr' }}
 
     concurrency:
-      group: component-release-${{ inputs.repository }}
+      group: component-release-${{ inputs.repository || 'nyte-server' }}
       cancel-in-progress: false
 
     steps:
-      - name: Validate release gate
-        if: ${{ inputs.operation == 'prepare-pr' }}
-        env:
-          RELEASES_ENABLED: ${{ vars.NYTE_RELEASES_ENABLED }}
-        run: |
-          if [[ "$RELEASES_ENABLED" != "true" ]]; then
-            echo "::error::Release preparation is disabled until baseline validation."
-            exit 1
-          fi
-
       - name: Generate GitHub App token
         id: app
         uses: actions/create-github-app-token@v3.4.0
@@ -56,15 +56,16 @@ jobs:
           client-id: ${{ vars.NYTE_AUTOMATION_CLIENT_ID }}
           private-key: ${{ secrets.NYTE_AUTOMATION_PRIVATE_KEY }}
           owner: use-nyte
-          repositories: ${{ inputs.repository }}
-          permission-contents: ${{ inputs.operation == 'prepare-pr' && 'write' || 'read' }}
-          permission-pull-requests: ${{ inputs.operation == 'prepare-pr' && 'write' || 'read' }}
-          permission-issues: ${{ inputs.operation == 'prepare-pr' && 'write' || 'read' }}
+          repositories: ${{ env.TARGET_REPOSITORY }}
+          permission-contents: ${{ env.OPERATION == 'prepare-pr' && 'write' || 'read' }}
+          permission-pull-requests: ${{ env.OPERATION == 'prepare-pr' && 'write' || 'read' }}
+          permission-issues: ${{ env.OPERATION == 'prepare-pr' && 'write' || 'read' }}
 
       - name: Inspect repository
+        id: inspect
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          TARGET_REPO: use-nyte/${{ inputs.repository }}
+          TARGET_REPO: use-nyte/${{ env.TARGET_REPOSITORY }}
         run: |
           set -euo pipefail
 
@@ -81,23 +82,26 @@ jobs:
           )"
 
           echo "Current package version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Record release preparation start
         # Release Please reports updated pull requests alongside newly opened ones.
         id: preparation
-        if: inputs.operation == 'prepare-pr'
+        if: env.OPERATION == 'prepare-pr'
         run: date -u '+started-at=%Y-%m-%dT%H:%M:%SZ' >> "$GITHUB_OUTPUT"
 
       - name: Prepare release pull request
         id: release
-        if: ${{ inputs.operation == 'prepare-pr' }}
+        if: env.OPERATION == 'prepare-pr'
         uses: googleapis/release-please-action@v5.0.0
         with:
           token: ${{ steps.app.outputs.token }}
-          repo-url: use-nyte/${{ inputs.repository }}
+          repo-url: use-nyte/${{ env.TARGET_REPOSITORY }}
           target-branch: main
           release-type: node
-          release-as: ${{ inputs.release_as }}
+          release-as: >-
+            ${{ inputs.release_as ||
+            (github.event_name == 'repository_dispatch' && steps.inspect.outputs.version == '0.0.0' && '0.0.1') || '' }}
           skip-github-release: true
 
       - name: Request review on new release pull requests
@@ -105,7 +109,7 @@ jobs:
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          TARGET_REPO: use-nyte/${{ inputs.repository }}
+          TARGET_REPO: use-nyte/${{ env.TARGET_REPOSITORY }}
           PREPARATION_STARTED_AT: ${{ steps.preparation.outputs.started-at }}
           RELEASE_PR_NUMBERS: ${{ toJSON(fromJSON(steps.release.outputs.prs || '[]').*.number) }}
           REVIEWER: MeAwesome

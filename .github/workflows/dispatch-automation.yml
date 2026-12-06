@@ -25,6 +25,14 @@ jobs:
           case "$EVENT_TYPE" in
             component-main-updated) repository=nyte ;;
             docs-main-updated) repository=docs ;;
+            component-release-requested)
+              if [[ "$GITHUB_REPOSITORY" != "use-nyte/nyte-server" ||
+                "$GITHUB_EVENT_NAME" != "push" || "$GITHUB_REF" != "refs/heads/main" ]]; then
+                echo "::error::Component release requests require a push to nyte-server main."
+                exit 1
+              fi
+              repository=.github
+              ;;
             *) echo "::error::Unsupported Nyte dispatch event"; exit 1 ;;
           esac
           echo "repository=$repository" >> "$GITHUB_OUTPUT"
