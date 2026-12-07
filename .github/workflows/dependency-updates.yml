@@ -61,7 +61,7 @@ jobs:
         with:
           configurationFile: .github/renovate-config.cjs
           token: ${{ steps.app.outputs.token }}
-          renovate-version: "45.16.1"
+          renovate-version: "45.17.1"
         env:
           RENOVATE_PACKAGE_REGISTRY_TOKEN: ${{ github.token }}
           RENOVATE_REFRESH_ONLY: ${{ github.event_name == 'repository_dispatch' }}
