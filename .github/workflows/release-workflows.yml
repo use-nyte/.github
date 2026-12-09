@@ -33,7 +33,7 @@ jobs:
 
       - name: Run Release Please
         id: release
-        uses: googleapis/release-please-action@v5.0.0
+        uses: googleapis/release-please-action@v5.0.1
         with:
           token: ${{ steps.app-token.outputs.token }}
           release-type: simple
