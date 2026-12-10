@@ -93,7 +93,7 @@ jobs:
       - name: Prepare release pull request
         id: release
         if: env.OPERATION == 'prepare-pr'
-        uses: googleapis/release-please-action@v5.0.1
+        uses: googleapis/release-please-action@v5.0.2
         with:
           token: ${{ steps.app.outputs.token }}
           repo-url: use-nyte/${{ env.TARGET_REPOSITORY }}
